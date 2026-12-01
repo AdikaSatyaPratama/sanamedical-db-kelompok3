@@ -36,14 +36,7 @@ FROM kunjungan k
 LEFT JOIN dokter d ON k.id_dokter = d.id_dokter
 GROUP BY id_dokter, nama_dokter;
 
--- 1. Rekap jumlah kunjungan per dokter
-SELECT 
-    d.nama_dokter,
-    d.spesialisasi,
-    COUNT(k.id_kunjungan) AS total_kunjungan
-FROM dokter d
-LEFT JOIN kunjungan k ON d.id_dokter = k.id_dokter
-GROUP BY d.id_dokter, d.nama_dokter, d.spesialisasi;
+
 
 -- 2. Rekap total tagihan pelayanan medis yang sudah selesai diolah
 SELECT 
@@ -78,6 +71,15 @@ JOIN kunjungan k ON r.id_kunjungan = k.id_kunjungan
 GROUP BY periode
 ORDER BY periode;
 
+-- Rekap jumlah kunjungan per dokter
+SELECT 
+    d.nama_dokter,
+    d.spesialisasi,
+    COUNT(k.id_kunjungan) AS total_kunjungan
+FROM dokter d
+LEFT JOIN kunjungan k ON d.id_dokter = k.id_dokter
+GROUP BY d.id_dokter, d.nama_dokter, d.spesialisasi;
+
 -- 6. WHERE + HAVING: dokter dengan minimal 2 kunjungan berstatus Selesai
 SELECT d.nama_dokter, COUNT(*) AS kunjungan_selesai
 FROM kunjungan k
@@ -87,6 +89,7 @@ GROUP BY d.nama_dokter
 HAVING COUNT(*) >= 2
 ORDER BY kunjungan_selesai DESC;
 
+-- UNION DAN UNION ALL
 SELECT p.nama_pasien
 FROM kunjungan k JOIN pasien p ON k.id_pasien = p.id_pasien
 WHERE k.status_kunjungan = 'Selesai'
@@ -113,3 +116,36 @@ ORDER BY peran, nama;
 SELECT nama_pasien, no_rekam_medis FROM pasien
 UNION
 SELECT nama_dokter FROM dokter;
+
+-- Pelanggaran syarat berbedas jumlah kolom
+SELECT nama_pasien, no_rekam_medis FROM pasien
+UNION
+SELECT nama_dokter FROM dokter;
+
+-- Untuk revisi
+SELECT 
+    d.nama_dokter,
+    d.spesialisasi,
+    COUNT(k.id_kunjungan) AS total_kunjungan
+FROM dokter d
+LEFT JOIN kunjungan k ON d.id_dokter = k.id_dokter
+GROUP BY d.spesialisasi;
+
+-- PELANGGARAN: kolom nama_dokter muncul di SELECT tapi TIDAK ada di GROUP BY
+SELECT d.id_dokter, d.nama_dokter, COUNT(k.id_kunjungan) AS jumlah_kunjungan
+FROM dokter d
+JOIN kunjungan k ON d.id_dokter = k.id_dokter
+GROUP BY d.id_dokter;
+
+-- Urutkan dokter berdasarkan spesialisasi (A-Z), lalu di dalam spesialisasi 
+-- yang sama, urutkan dari tarif termahal ke termurah
+SELECT nama_dokter, spesialisasi, tarif_jasa_medis
+FROM dokter
+ORDER BY spesialisasi ASC, tarif_jasa_medis DESC;
+
+SHOW CREATE TABLE kunjungan;
+INSERT INTO kunjungan (id_pasien, id_dokter, keluhan_utama, status_kunjungan)
+VALUES (999, 1, 'tes pelanggaran FK', 'Daftar');
+SELECT DATABASE();
+
+SELECT @@sql_mode;
