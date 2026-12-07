@@ -13,7 +13,6 @@ CREATE TABLE pasien (
     tanggal_lahir DATE NOT NULL,
     jenis_kelamin ENUM ('L', 'P') NOT NULL,
     alamat TEXT,
-    no_telepon VARCHAR (15)
 );
 
 CREATE TABLE dokter (
@@ -57,3 +56,7 @@ DESCRIBE kunjungan;
 DESCRIBE rekam_medis;
 
 SHOW CREATE TABLE pasien;
+SHOW CREATE TABLE pasien_telepon;
+SHOW CREATE TABLE dokter;
+SHOW CREATE TABLE kunjungan;
+SHOW CREATE TABLE rekam_medis;

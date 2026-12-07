@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SanaMedical — Sistem Informasi Klinik (Tahap 8 Full CRUD)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased">
+
+  <!-- Navbar -->
+  <header class="bg-teal-700 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center font-bold text-xl">S+</div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight">SanaMedical Clinical System</h1>
+          <p class="text-xs text-teal-100">Tahap 8 · Full CRUD MySQL (<code class="bg-teal-800 px-1.5 py-0.5 rounded">sanamedical_db</code>) via SQLAlchemy ORM</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs bg-teal-800/80 px-3 py-1.5 rounded-full border border-teal-500/40">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>Database Connected</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-6 py-6 space-y-6">
+
+    <!-- Notifikasi Alert Dinamis -->
+    <div id="alertBox" class="hidden rounded-xl p-4 border text-sm font-medium flex items-start justify-between gap-4 shadow-sm">
+      <div id="alertText"></div>
+      <button onclick="hideAlert()" class="text-xs opacity-70 hover:opacity-100 font-bold">✕</button>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+      <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-teal-600 text-white shadow-sm">Dashboard & Pendapatan</button>
+      <button onclick="switchTab('pasien')" id="tab-pasien" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">CRUD Pasien</button>
+      <button onclick="switchTab('dokter')" id="tab-dokter" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">CRUD Dokter</button>
+      <button onclick="switchTab('kunjungan')" id="tab-kunjungan" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">Kunjungan (VisitService)</button>
+      <button onclick="switchTab('rekam')" id="tab-rekam" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">Rekam Medis (MedicalRecordService)</button>
+    </div>
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="view-dashboard" class="space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-400 uppercase">Total Dokter</p>
+          <p id="stat-dokter" class="text-3xl font-bold text-slate-800 mt-1">0</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-400 uppercase">Total Pasien</p>
+          <p id="stat-pasien" class="text-3xl font-bold text-slate-800 mt-1">0</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-400 uppercase">Total Kunjungan</p>
+          <p id="stat-kunjungan" class="text-3xl font-bold text-teal-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-400 uppercase">Rekam Medis Tercatat</p>
+          <p id="stat-rekam" class="text-3xl font-bold text-emerald-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-800">Simulasi Pendapatan Jasa Dokter (Status = 'Selesai')</h2>
+          <p class="text-xs text-slate-500">Mencerminkan logika <code class="bg-slate-100 px-1 rounded">FN_HitungTotalPendapatanDokter</code>: hanya menjumlahkan biaya jasa dokter dari kunjungan berstatus <strong>Selesai</strong>.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <select id="selectDokterPendapatan" onchange="hitungPendapatanDokter()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+          <div class="bg-teal-50 border border-teal-200 px-4 py-2 rounded-lg">
+            <span class="text-xs text-teal-700 font-medium">Total Pendapatan Jasa: </span>
+            <span id="hasilPendapatanDokter" class="text-sm font-bold text-teal-900">Rp 0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CRUD PASIEN -->
+    <section id="view-pasien" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 id="formPasienTitle" class="text-base font-bold text-slate-800">Tambah Pasien Baru</h2>
+            <p class="text-xs text-slate-500">Mendukung banyak nomor telepon (dipisah koma).</p>
+          </div>
+          <button type="button" id="btnBatalEditPasien" onclick="resetFormPasien()" class="hidden text-xs bg-slate-200 hover:bg-slate-300 px-2.5 py-1 rounded font-semibold">Batal Edit</button>
+        </div>
+        <form id="formPasien" onsubmit="submitPasien(event)" novalidate class="space-y-3">
+          <input type="hidden" id="pasienEditId" />
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">No. Rekam Medis (Unique)</label>
+            <input type="text" id="pasienNoRm" required placeholder="Contoh: RM-2026-004" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap Pasien</label>
+            <input type="text" id="pasienNama" required placeholder="Contoh: Putu Ayu Lestari" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Lahir</label>
+              <input type="date" id="pasienTglLahir" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Kelamin</label>
+              <select id="pasienJk" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+                <option value="L">Laki-laki (L)</option>
+                <option value="P">Perempuan (P)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat</label>
+            <input type="text" id="pasienAlamat" placeholder="Contoh: Jl. Sudirman No. 10, Singaraja" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">No. Telepon (Pisahkan koma jika > 1)</label>
+            <input type="text" id="pasienTelepon" placeholder="Contoh: 08123456789, 08987654321" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <button type="submit" id="btnSubmitPasien" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">
+            Simpan Pasien
+          </button>
+        </form>
+      </div>
+
+      <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="text-base font-bold text-slate-800 mb-1">Daftar Pasien (Impedance Mismatch: List Telepon)</h2>
+        <p class="text-xs text-slate-500 mb-4">Tabel <code class="bg-slate-100 px-1 rounded">pasien</code> + <code class="bg-slate-100 px-1 rounded">pasien_telepon</code> digabung otomatis oleh SQLAlchemy ORM.</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
+                <th class="py-3 px-2">ID</th>
+                <th class="py-3 px-2">No. RM</th>
+                <th class="py-3 px-2">Nama & JK</th>
+                <th class="py-3 px-2">Telepon (List)</th>
+                <th class="py-3 px-2 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="table-pasien" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CRUD DOKTER -->
+    <section id="view-dokter" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 id="formDokterTitle" class="text-base font-bold text-slate-800">Tambah Dokter Baru</h2>
+            <p class="text-xs text-slate-500">Validasi SIP unik & tarif jasa medis ≥ 0.</p>
+          </div>
+          <button type="button" id="btnBatalEditDokter" onclick="resetFormDokter()" class="hidden text-xs bg-slate-200 hover:bg-slate-300 px-2.5 py-1 rounded font-semibold">Batal Edit</button>
+        </div>
+        <form id="formDokter" onsubmit="submitDokter(event)" novalidate class="space-y-3">
+          <input type="hidden" id="dokterEditId" />
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap & Gelar</label>
+            <input type="text" id="dokterNama" required placeholder="Contoh: dr. Made Arya, Sp.A" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Spesialisasi</label>
+            <input type="text" id="dokterSpesialisasi" required placeholder="Contoh: Spesialis Anak" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">No. Izin Praktik / SIP (Unique)</label>
+            <input type="text" id="dokterSip" required placeholder="Contoh: SIP/004/2026" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tarif Jasa Medis (Rp)</label>
+            <input type="number" id="dokterTarif" required value="120000" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <button type="submit" id="btnSubmitDokter" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">
+            Simpan Dokter
+          </button>
+        </form>
+      </div>
+
+      <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="text-base font-bold text-slate-800 mb-4">Daftar Dokter Terdaftar</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
+                <th class="py-3 px-2">ID</th>
+                <th class="py-3 px-2">Nama Dokter</th>
+                <th class="py-3 px-2">Spesialisasi</th>
+                <th class="py-3 px-2">No. SIP</th>
+                <th class="py-3 px-2">Tarif Jasa</th>
+                <th class="py-3 px-2 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="table-dokter" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: KUNJUNGAN (VisitService) -->
+    <section id="view-kunjungan" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-800">Registrasi Kunjungan Baru</h2>
+          <p class="text-xs text-slate-500">Divalidasi oleh <code class="bg-slate-100 px-1 rounded">VisitService.registrasi_kunjungan()</code>.</p>
+        </div>
+        <form id="formKunjungan" onsubmit="submitKunjungan(event)" novalidate class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Pasien</label>
+            <select id="inputIdPasien" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Dokter</label>
+            <select id="inputIdDokter" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Keluhan Utama</label>
+            <textarea id="inputKeluhan" rows="3" placeholder="Contoh: Demam dan batuk sejak 2 hari..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea>
+          </div>
+          <button type="submit" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">
+            Daftarkan Kunjungan
+          </button>
+        </form>
+      </div>
+
+      <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="text-base font-bold text-slate-800 mb-4">Daftar Kunjungan (MySQL Real-Time)</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
+                <th class="py-3 px-2">ID</th>
+                <th class="py-3 px-2">Pasien</th>
+                <th class="py-3 px-2">Dokter</th>
+                <th class="py-3 px-2">Keluhan</th>
+                <th class="py-3 px-2">Status</th>
+                <th class="py-3 px-2">Ubah Status</th>
+                <th class="py-3 px-2 text-right">Hapus</th>
+              </tr>
+            </thead>
+            <tbody id="table-kunjungan" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: REKAM MEDIS (MedicalRecordService) -->
+    <section id="view-rekam" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Simpan Rekam Medis</h2>
+            <p class="text-xs text-slate-500">Uji 4 aturan <code class="bg-slate-100 px-1 rounded">MedicalRecordService</code>.</p>
+          </div>
+          <form id="formRekamMedis" onsubmit="submitRekamMedis(event)" novalidate class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">ID Kunjungan</label>
+              <input type="number" id="rmIdKunjungan" required placeholder="Masukkan ID Kunjungan (misal: 1, 7, 4)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Diagnosa</label>
+              <input type="text" id="rmDiagnosa" required placeholder="Contoh: ISPA Ringan" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Terapi Obat</label>
+              <input type="text" id="rmTerapi" placeholder="Contoh: Paracetamol 500mg" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Biaya Jasa (Rp)</label>
+                <input type="number" id="rmBiayaJasa" value="80000" oninput="hitungPreviewTagihan()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Biaya Obat (Rp)</label>
+                <input type="number" id="rmBiayaObat" value="25000" oninput="hitungPreviewTagihan()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+              </div>
+            </div>
+            <div class="bg-slate-100 p-3 rounded-lg flex justify-between items-center text-xs">
+              <span class="font-semibold text-slate-600">Total Tagihan (@property / Generated):</span>
+              <span id="previewTotalTagihan" class="font-bold text-teal-700 text-sm">Rp 105.000</span>
+            </div>
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">
+              Simpan Rekam Medis
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 space-y-6">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-800 mb-1">Uji Kardinalitas Opsional (0,1) — <code class="text-xs bg-slate-100 px-1 rounded">get_by_kunjungan()</code></h3>
+            <p class="text-xs text-slate-500 mb-3">Jika kunjungan belum selesai diperiksa, aplikasi mengembalikan <code class="bg-slate-100 px-1 rounded">None</code> (bukan error).</p>
+            <div class="flex flex-wrap gap-2 items-center">
+              <input type="number" id="cekIdKunjungan" placeholder="ID Kunjungan (misal: 1)" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm w-48" />
+              <button onclick="cekRekamKunjungan()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-1.5 rounded-lg text-sm font-medium">Cek Rekam Medis</button>
+              <span id="hasilCekKardinalitas" class="text-xs font-mono bg-slate-100 px-3 py-1.5 rounded-lg text-slate-700">Hasil akan tampil di sini...</span>
+            </div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <h2 class="text-base font-bold text-slate-800 mb-4">Daftar Rekam Medis Tersimpan</h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
+                    <th class="py-3 px-2">ID RM</th>
+                    <th class="py-3 px-2">ID Kunjungan</th>
+                    <th class="py-3 px-2">Diagnosa</th>
+                    <th class="py-3 px-2">Terapi</th>
+                    <th class="py-3 px-2">Total Tagihan</th>
+                    <th class="py-3 px-2 text-right">Hapus</th>
+                  </tr>
+                </thead>
+                <tbody id="table-rekam" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
