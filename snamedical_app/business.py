@@ -133,10 +133,11 @@ class PatientService:
 
 
 class VisitService:
-    def __init__(self, patient_dal, doctor_dal, visit_dal):
+    def __init__(self, patient_dal, doctor_dal, visit_dal, record_dal=None):
         self.patient_dal = patient_dal
         self.doctor_dal = doctor_dal
         self.visit_dal = visit_dal
+        self.record_dal = record_dal
 
     def registrasi_kunjungan(self, id_pasien, id_dokter, keluhan_utama):
         pasien = self.patient_dal.get_by_id(id_pasien)
@@ -160,6 +161,19 @@ class VisitService:
         )
         self.visit_dal.tambah(kunjungan_baru)
         return kunjungan_baru
+
+    def ubah_status_kunjungan(self, id_kunjungan, status_baru):
+        if status_baru not in ("Daftar", "Pemeriksaan", "Selesai", "Batal"):
+            raise ValueError("Status tidak valid")
+
+        kunjungan = self.visit_dal.get_by_id(id_kunjungan)
+        if kunjungan is None:
+            raise ValueError(f"Kunjungan dengan id {id_kunjungan} tidak ditemukan")
+
+        if self.record_dal is not None and self.record_dal.get_by_kunjungan(id_kunjungan) is not None:
+            raise ValueError(f"Status kunjungan #{id_kunjungan} tidak dapat diubah karena sudah memiliki rekam medis.")
+
+        self.visit_dal.ubah_status(id_kunjungan, status_baru)
 
 
 class MedicalRecordService:

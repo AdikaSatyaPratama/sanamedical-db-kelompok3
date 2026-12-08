@@ -14,7 +14,7 @@ record_dal = MedicalRecordDAL()
 # Inisialisasi Business Layer
 doctor_service = DoctorService(doctor_dal)
 patient_service = PatientService(patient_dal)
-visit_service = VisitService(patient_dal, doctor_dal, visit_dal)
+visit_service = VisitService(patient_dal, doctor_dal, visit_dal, record_dal)
 record_service = MedicalRecordService(record_dal, visit_dal)
 
 
@@ -192,13 +192,13 @@ def tambah_kunjungan():
 
 @app.route("/api/kunjungan/<int:id_kunjungan>/status", methods=["PATCH"])
 def ubah_status_kunjungan(id_kunjungan):
-    data = request.get_json()
+    data = request.get_json() or {}
     status_baru = data.get("status_kunjungan")
-    if status_baru not in ["Daftar", "Pemeriksaan", "Selesai", "Batal"]:
-        return jsonify({"error": "Status tidak valid"}), 400
-
-    visit_dal.ubah_status(id_kunjungan, status_baru)
-    return jsonify({"message": f"Status kunjungan #{id_kunjungan} diubah menjadi '{status_baru}'"})
+    try:
+        visit_service.ubah_status_kunjungan(id_kunjungan, status_baru)
+        return jsonify({"message": f"Status kunjungan #{id_kunjungan} diubah menjadi '{status_baru}'"})
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
 
 
 @app.route("/api/kunjungan/<int:id_kunjungan>", methods=["DELETE"])

@@ -97,6 +97,7 @@ function renderAll() {
   document.getElementById("table-kunjungan").innerHTML = appData.visits.map(v => {
     const pasien = appData.patients.find(p => p.id_pasien === v.id_pasien);
     const dokter = appData.doctors.find(d => d.id_dokter === v.id_dokter);
+    const punyaRekamMedis = appData.records.some(r => r.id_kunjungan === v.id_kunjungan);
 
     return `
       <tr class="hover:bg-slate-50">
@@ -116,7 +117,7 @@ function renderAll() {
           </span>
         </td>
         <td class="py-3 px-2">
-          <select onchange="ubahStatus(${v.id_kunjungan}, this.value)" class="border border-slate-300 rounded px-2 py-1 text-xs bg-white">
+          <select onchange="ubahStatus(${v.id_kunjungan}, this.value)" ${punyaRekamMedis ? "disabled title='Status terkunci karena kunjungan sudah memiliki rekam medis'" : ""} class="border border-slate-300 rounded px-2 py-1 text-xs ${punyaRekamMedis ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-white"}">
             ${["Daftar", "Pemeriksaan", "Selesai", "Batal"].map(st => `<option value="${st}" ${v.status_kunjungan === st ? "selected" : ""}>${st}</option>`).join("")}
           </select>
         </td>
@@ -321,7 +322,10 @@ async function ubahStatus(idKunjungan, statusBaru) {
     body: JSON.stringify({ status_kunjungan: statusBaru })
   });
   const data = await res.json();
-  if (res.ok) {
+  if (!res.ok) {
+    showAlert(data.error, true);
+    await loadData();
+  } else {
     showAlert(data.message, false);
     await loadData();
   }
