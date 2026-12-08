@@ -1,4 +1,5 @@
 # File: business.py
+from unit_of_work import UnitOfWork
 from models import Doctor, Patient, Visit, MedicalRecord
 from datetime import datetime
 
@@ -190,9 +191,12 @@ class MedicalRecordService:
             biaya_obat=biaya_obat
         )
 
-        self.record_dal.tambah(rekam_baru)
-        self._update_status_otomatis(id_kunjungan)
+        with UnitOfWork() as uow:
+            self.record_dal.tambah(rekam_baru, session=uow.session)
+            self._update_status_otomatis(id_kunjungan, session=uow.session)
+            uow.commit()
+
         return rekam_baru
 
-    def _update_status_otomatis(self, id_kunjungan):
-        self.visit_dal.ubah_status(id_kunjungan, 'Selesai')
+    def _update_status_otomatis(self, id_kunjungan, session=None):
+        self.visit_dal.ubah_status(id_kunjungan, 'Selesai', session=session)
